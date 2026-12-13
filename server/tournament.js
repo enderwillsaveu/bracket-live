@@ -19,15 +19,20 @@ function pollPlan(games, now = Date.now()) {
   return { mode: 'done', pollMs: 10 * MINUTE, cacheMs: 5 * MINUTE };
 }
 
+// One scoreboard request per sport and day. Games are matched to events by
+// name within the same sport.
 async function loadGames() {
-  const dates = [...new Set(config.events.flatMap((e) => e.dates))];
-  const boards = await Promise.all(dates.map((d) => espn.fetchScoreboard(d)));
-  const names = new Set(config.events.map((e) => e.name));
+  const days = new Map();
+  for (const e of config.events) for (const d of e.dates) days.set(`${e.sport}:${d}`, { sport: e.sport, date: d });
+  const boards = await Promise.all(
+    [...days.values()].map(async ({ sport, date }) => ({ sport, board: await espn.fetchScoreboard(sport, date) })),
+  );
   const byId = new Map();
-  for (const board of boards) {
+  for (const { sport, board } of boards) {
+    const names = config.events.filter((e) => e.sport === sport).map((e) => e.name);
     for (const ev of board.events || []) {
-      const g = normalizeGame(ev);
-      if (g && names.has(g.event)) byId.set(g.id, g);
+      const g = normalizeGame(ev, names);
+      if (g) byId.set(g.id, g);
     }
   }
   return [...byId.values()];
@@ -40,7 +45,6 @@ function buildTournament(games, now = Date.now()) {
     .sort((a, b) => new Date(a.date) - new Date(b.date))[0];
   return {
     title: config.title,
-    location: config.location,
     generatedAt: new Date(now).toISOString(),
     mode: plan.mode,
     pollMs: plan.pollMs,
@@ -83,17 +87,18 @@ const getTournament = createCache(
 );
 
 const summaryCaches = new Map();
-function getGame(id) {
-  if (!summaryCaches.has(id)) {
+function getGame(id, sport = 'basketball') {
+  const key = `${sport}:${id}`;
+  if (!summaryCaches.has(key)) {
     summaryCaches.set(
-      id,
+      key,
       createCache(
-        async () => normalizeSummary(await espn.fetchSummary(id)),
+        async () => normalizeSummary(await espn.fetchSummary(sport, id), sport),
         (s) => (s.status.state === 'in' ? 8 * SECOND : s.status.state === 'pre' ? MINUTE : 10 * MINUTE),
       ),
     );
   }
-  return summaryCaches.get(id)();
+  return summaryCaches.get(key)();
 }
 
 module.exports = { getTournament, getGame, buildTournament, pollPlan, createCache };

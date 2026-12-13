@@ -1,7 +1,7 @@
 {
   "name": "bracket",
   "version": "1.0.0",
-  "description": "Live bracket for the Players Era men's college basketball tournaments in Las Vegas, powered by ESPN's public scoreboard API.",
+  "description": "Live brackets for the College Football Playoff and the Players Era men's college basketball tournaments, powered by ESPN's public scoreboard API.",
   "private": true,
   "type": "commonjs",
   "main": "index.js",

@@ -1,10 +1,19 @@
 // Turns raw ESPN payloads into the compact shapes the bracket builder and the
 // web client use.
 
-function parseNote(headline) {
-  if (!headline) return { event: null, label: null };
-  const [event, ...rest] = headline.split(' - ');
-  return { event: event.trim(), label: rest.join(' - ').trim() || null };
+// Splits a note headline into the configured event name it starts with and
+// the rest, which is the game's label: "Players Era 16 - Bracket Final" or
+// "College Football Playoff First Round Game". The longest matching name wins.
+function matchNote(headline, names) {
+  if (!headline) return null;
+  let event = null;
+  for (const name of names) {
+    if (headline !== name && !headline.startsWith(`${name} `)) continue;
+    if (!event || name.length > event.length) event = name;
+  }
+  if (!event) return null;
+  const label = headline.slice(event.length).replace(/^\s*-\s*/, '').trim() || null;
+  return { event, label };
 }
 
 function kindFromLabel(label) {
@@ -14,6 +23,9 @@ function kindFromLabel(label) {
   if (l.includes('fifth')) return 'fifth';
   if (l.includes('seventh')) return 'seventh';
   if (l.includes('bracket final')) return 'final';
+  if (l.includes('first round')) return 'r1';
+  if (l.includes('quarterfinal')) return 'qf';
+  if (l.includes('semifinal')) return 'sf';
   if (l.includes('championship')) return 'championship';
   return 'round';
 }
@@ -71,13 +83,21 @@ function normalizeStatus(s) {
   };
 }
 
-// Returns a normalized game, or null if the ESPN event has no usable note.
-function normalizeGame(e) {
+function cityOf(venue) {
+  const a = venue && venue.address;
+  if (!a || !a.city) return null;
+  return a.state ? `${a.city}, ${a.state}` : a.city;
+}
+
+// Returns a normalized game, or null unless the ESPN event's note headline
+// starts with one of `names` (the configured event names).
+function normalizeGame(e, names) {
   const comp = e.competitions && e.competitions[0];
   if (!comp) return null;
   const headline = (comp.notes || []).map((n) => n.headline).find(Boolean);
-  const { event, label } = parseNote(headline);
-  if (!event) return null;
+  const note = matchNote(headline, names);
+  if (!note) return null;
+  const { event, label } = note;
   const status = normalizeStatus(comp.status || e.status);
   const odds = comp.odds && comp.odds[0];
   const broadcast = (comp.broadcasts || []).flatMap((b) => b.names || []);
@@ -87,7 +107,7 @@ function normalizeGame(e) {
     event,
     label,
     kind: kindFromLabel(label),
-    venue: comp.venue ? { id: String(comp.venue.id), name: comp.venue.fullName } : null,
+    venue: comp.venue ? { id: String(comp.venue.id), name: comp.venue.fullName, city: cityOf(comp.venue) } : null,
     status,
     broadcast: broadcast.length ? broadcast.join(' · ') : null,
     odds: odds ? { details: odds.details || null, overUnder: odds.overUnder ?? null } : null,
@@ -95,7 +115,7 @@ function normalizeGame(e) {
   };
 }
 
-const STAT_KEYS = {
+const BASKETBALL_STATS = {
   'fieldGoalsMade-fieldGoalsAttempted': 'fg',
   fieldGoalPct: 'fgPct',
   'threePointFieldGoalsMade-threePointFieldGoalsAttempted': 'three',
@@ -114,31 +134,78 @@ const STAT_KEYS = {
   largestLead: 'largestLead',
 };
 
-function normalizeSummary(d) {
+const FOOTBALL_STATS = {
+  totalYards: 'totalYards',
+  netPassingYards: 'passYds',
+  completionAttempts: 'compAtt',
+  rushingYards: 'rushYds',
+  rushingAttempts: 'rushAtt',
+  firstDowns: 'firstDowns',
+  thirdDownEff: 'thirdDown',
+  fourthDownEff: 'fourthDown',
+  turnovers: 'to',
+  totalPenaltiesYards: 'pen',
+  possessionTime: 'top',
+};
+
+// Numbers the client can compare, derived from football's "made-tries",
+// "count-yards" and "mm:ss" strings.
+function footballDerived(stats) {
+  const out = {};
+  const pair = (v) => (v || '').split('-').map(Number);
+  const [made, tries] = pair(stats.thirdDown);
+  if (tries > 0) out.thirdDownPct = String(Math.round((made / tries) * 100));
+  const [, yards] = pair(stats.pen);
+  if (Number.isFinite(yards)) out.penYds = String(yards);
+  const [m, sec] = (stats.top || '').split(':').map(Number);
+  if (Number.isFinite(m) && Number.isFinite(sec)) out.topSec = String(m * 60 + sec);
+  return out;
+}
+
+// Leader categories per sport. Football shows the yardage as the value and
+// ESPN's full line ("16/27, 186 YDS, 1 TD") as the detail.
+const LEADERS = {
+  basketball: [
+    { name: 'points', unit: 'PTS' },
+    { name: 'rebounds', unit: 'REB' },
+    { name: 'assists', unit: 'AST' },
+  ],
+  football: [
+    { name: 'passingYards', unit: 'PASS YDS', detail: true },
+    { name: 'rushingYards', unit: 'RUSH YDS', detail: true },
+    { name: 'receivingYards', unit: 'REC YDS', detail: true },
+  ],
+};
+
+function normalizeSummary(d, sport = 'basketball') {
+  const football = sport === 'football';
   const header = (d.header && d.header.competitions && d.header.competitions[0]) || {};
   const status = normalizeStatus(header.status);
   const info = d.gameInfo || {};
 
+  const statKeys = football ? FOOTBALL_STATS : BASKETBALL_STATS;
   const statsByTeam = new Map();
   for (const t of (d.boxscore && d.boxscore.teams) || []) {
     const stats = {};
     for (const s of t.statistics || []) {
-      const key = STAT_KEYS[s.name];
+      const key = statKeys[s.name];
       if (key) stats[key] = s.displayValue;
     }
-    statsByTeam.set(String(t.team.id), stats);
+    statsByTeam.set(String(t.team.id), football ? { ...stats, ...footballDerived(stats) } : stats);
   }
 
   const leadersByTeam = new Map();
   for (const l of d.leaders || []) {
     const list = [];
-    for (const cat of ['points', 'rebounds', 'assists']) {
-      const group = (l.leaders || []).find((x) => x.name === cat);
+    for (const cat of LEADERS[sport] || LEADERS.basketball) {
+      const group = (l.leaders || []).find((x) => x.name === cat.name);
       const top = group && group.leaders && group.leaders[0];
-      if (!top) continue;
+      if (!top || !top.athlete) continue;
       list.push({
-        category: cat,
-        value: top.displayValue,
+        category: cat.name,
+        unit: cat.unit,
+        value: cat.detail && top.value != null ? String(top.value) : top.displayValue,
+        detail: cat.detail ? top.displayValue : null,
         name: top.athlete.displayName,
         short: top.athlete.shortName,
         jersey: top.athlete.jersey || null,
@@ -155,8 +222,14 @@ function normalizeSummary(d) {
     return { ...base, stats: statsByTeam.get(id) || null, leaders: leadersByTeam.get(id) || [] };
   });
 
-  // Win probability, downsampled, with the play index where the 2nd half starts.
-  const periodOf = new Map((d.plays || []).map((p) => [String(p.id), p.period && p.period.number]));
+  // Win probability, downsampled, tagged with each play's period so the
+  // client can mark halftime. Football nests its plays inside drives.
+  const plays = [
+    ...(d.plays || []),
+    ...((d.drives && d.drives.previous) || []).flatMap((dr) => dr.plays || []),
+    ...((d.drives && d.drives.current && d.drives.current.plays) || []),
+  ];
+  const periodOf = new Map(plays.map((p) => [String(p.id), p.period && p.period.number]));
   const wp = d.winprobability || [];
   const step = Math.max(1, Math.ceil(wp.length / 240));
   const winProb = [];
@@ -174,6 +247,7 @@ function normalizeSummary(d) {
     date: header.date,
     status,
     venue: info.venue ? info.venue.fullName : null,
+    city: cityOf(info.venue),
     attendance: info.attendance || null,
     broadcast: (header.broadcasts || []).map((b) => b.media && b.media.shortName).filter(Boolean).join(' · ') || null,
     odds: odds ? { details: odds.details || null, overUnder: odds.overUnder ?? null } : null,
@@ -182,4 +256,4 @@ function normalizeSummary(d) {
   };
 }
 
-module.exports = { parseNote, kindFromLabel, normalizeGame, normalizeSummary };
+module.exports = { matchNote, kindFromLabel, normalizeGame, normalizeSummary };

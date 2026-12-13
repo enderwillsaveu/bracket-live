@@ -1,5 +1,7 @@
-// Builds bracket structures from normalized games.
+// Builds bracket structures from normalized games. `buildEvent` dispatches on
+// the event's configured `format`.
 //
+// ── players-era ──
 // Every Players Era bracket is the same 8-team template where all teams play
 // three games:
 //
@@ -19,6 +21,18 @@
 //  - placement games come straight from the label (Bracket Final / 3rd / ...).
 // Slots whose game still has TBD teams are filled with "projected" teams from
 // completed feeder games.
+//
+// ── playoff (12-team College Football Playoff) ──
+//
+//   R1 8v9  ──> QF vs 1 ┐
+//   R1 5v12 ──> QF vs 4 ┘──> SF ┐
+//   R1 7v10 ──> QF vs 2 ┐       ├──> National Championship
+//   R1 6v11 ──> QF vs 3 ┘──> SF ┘
+//
+// Games are typed by label (First Round / Quarterfinal / Semifinal / National
+// Championship). ESPN's curatedRank on these games is the playoff seed. Which
+// game feeds which is taken from shared teams when ESPN has filled them in,
+// else from the seed rules above, else from tip-time order.
 
 const byDate = (a, b) => new Date(a.date) - new Date(b.date) || a.id.localeCompare(b.id);
 
@@ -44,18 +58,24 @@ function feederLabel(slot, take, fallback) {
   return fallback || `${word} ${slot.short}`;
 }
 
+// `feeders` has one entry per side; a null entry means that side has no
+// feeder game (a seeded team with a bye).
 function makeSlot(id, title, short, game, feeders = []) {
-  const expected = feeders.map((f) => ({
-    side: result(f.slot, f.take),
-    label: feederLabel(f.slot, f.take, f.label),
-  }));
+  const expected = feeders.map((f) =>
+    f
+      ? {
+          side: result(f.slot, f.take),
+          label: feederLabel(f.slot, f.take, f.label),
+        }
+      : null,
+  );
   const pool = game ? game.competitors.filter((c) => c.team) : [];
   const sides = [null, null];
 
   // Real competitors that match the expected feeder go on that feeder's side,
   // so bracket lines connect correctly regardless of ESPN home/away order.
   expected.forEach((e, i) => {
-    if (!e.side) return;
+    if (!e || !e.side) return;
     const idx = pool.findIndex((c) => c.team.id === e.side.team.id);
     if (idx >= 0) sides[i] = { ...pool.splice(idx, 1)[0], projected: false, label: e.label };
   });
@@ -87,7 +107,7 @@ function makeSlot(id, title, short, game, feeders = []) {
     short,
     game: stripGame(game),
     sides,
-    feeders: feeders.map((f) => ({ from: f.slot.id, take: f.take })),
+    feeders: feeders.map((f) => (f ? { from: f.slot.id, take: f.take } : null)),
   };
 }
 
@@ -214,7 +234,7 @@ function venueOf(games) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name)[0] || '';
 }
 
-function buildEvent(cfg, allGames) {
+function buildPlayersEra(cfg, allGames) {
   const games = allGames
     .filter((g) => g.event === cfg.name)
     .map((g) => (cfg.brackets === 1 && g.kind === 'championship' ? { ...g, kind: 'final' } : g));
@@ -246,6 +266,118 @@ function buildEvent(cfg, allGames) {
     ]);
   }
   const titleSlot = championship || (brackets[0] && brackets[0].slots.final);
+  return summarize(cfg, games, brackets, championship, titleSlot);
+}
+
+const PLAYOFF_ORDER = [1, 4, 2, 3]; // QF top seeds, in bracket order; pairs meet in the semis
+
+// "Quarterfinal at the Vrbo Fiesta Bowl" -> "Fiesta Bowl"
+function bowlOf(label) {
+  const m = label && label.match(/\b([A-Z][\w.'&-]*\s+Bowl)\b/);
+  return m ? m[1] : null;
+}
+
+// Puts each game at the first free position it fits, trying `rules` in order;
+// games no rule places fill the remaining positions in tip-time order. The
+// returned array's `guessed[i]` is true where that fallback decided.
+function arrange(games, n, rules) {
+  const pos = new Array(n).fill(null);
+  pos.guessed = new Array(n).fill(false);
+  const left = new Set(games);
+  for (const rule of rules) {
+    for (let i = 0; i < n; i++) {
+      if (pos[i]) continue;
+      const hit = [...left].find((g) => rule(g, i));
+      if (hit) {
+        pos[i] = hit;
+        left.delete(hit);
+      }
+    }
+  }
+  for (const g of left) {
+    const i = pos.indexOf(null);
+    if (i < 0) continue;
+    pos[i] = g;
+    pos.guessed[i] = true;
+  }
+  // With one game left and one slot open, the last placement is forced.
+  if (pos.guessed.filter(Boolean).length === 1 && left.size === 1 && n > 1) pos.guessed.fill(false);
+  return pos;
+}
+
+function buildPlayoff(cfg, allGames) {
+  const games = allGames.filter((g) => g.event === cfg.name);
+  const p = `${cfg.key}-`;
+  const seeds = new Map();
+  for (const g of games) for (const c of g.competitors) if (c.team && c.rank) seeds.set(c.team.id, c.rank);
+  const seedOf = (id) => seeds.get(id) || null;
+  const ofKind = (k) => games.filter((g) => g.kind === k).sort(byDate);
+  const shares = (g, other) => Boolean(other) && teamIds(g).some((id) => teamIds(other).includes(id));
+  const topSeed = (g) => Math.min(99, ...teamIds(g).map(seedOf).filter(Boolean));
+
+  const qfGames = arrange(ofKind('qf'), 4, [(g, i) => topSeed(g) === PLAYOFF_ORDER[i]]);
+  const r1Games = arrange(ofKind('r1'), 4, [
+    (g, i) => shares(g, qfGames[i]),
+    (g, i) => teamIds(g).some((id) => seedOf(id) === 9 - PLAYOFF_ORDER[i]),
+  ]);
+  const sfGames = arrange(ofKind('sf'), 2, [
+    (g, i) => shares(g, qfGames[i * 2]) || shares(g, qfGames[i * 2 + 1]),
+    (g, i) => {
+      const bowls = (cfg.semis || {})[bowlOf(g.label)];
+      return Boolean(bowls) && [qfGames[i * 2], qfGames[i * 2 + 1]].every((q) => q && bowls.includes(bowlOf(q.label)));
+    },
+  ]);
+
+  const r1 = r1Games.map((g, i) => {
+    const s = g ? teamIds(g).map(seedOf).filter(Boolean).sort((a, b) => a - b) : [];
+    return makeSlot(`${p}r1-${i + 1}`, 'First Round', s.length === 2 ? `${s[0]} v ${s[1]}` : `R1-${i + 1}`, g);
+  });
+  const qf = qfGames.map((g, i) => {
+    const bowl = g && bowlOf(g.label);
+    return makeSlot(`${p}qf${i + 1}`, bowl ? `Quarterfinal · ${bowl}` : 'Quarterfinal', bowl || `QF${i + 1}`, g, [
+      null,
+      { slot: r1[i], take: 'W' },
+    ]);
+  });
+  // Until ESPN fills in semifinal teams (or config.semis says), which bowl
+  // hosts which side is a guess: name the side by its top seeds instead.
+  const sf = sfGames.map((g, i) => {
+    const bowl = !sfGames.guessed[i] && g && bowlOf(g.label);
+    const top = [qf[i * 2], qf[i * 2 + 1]].map((s) => s.sides[0].rank).filter(Boolean);
+    const side = top.length === 2 ? `${top[0]}/${top[1]} Semi` : `SF${i + 1}`;
+    const slot = makeSlot(`${p}sf${i + 1}`, bowl ? `Semifinal · ${bowl}` : 'Semifinal', bowl || side, g, [
+      { slot: qf[i * 2], take: 'W' },
+      { slot: qf[i * 2 + 1], take: 'W' },
+    ]);
+    return { ...slot, bowlGuessed: Boolean(g) && !bowl };
+  });
+  const final = makeSlot(`${p}final`, 'National Championship', 'Title', ofKind('championship')[0] || null, [
+    { slot: sf[0], take: 'W' },
+    { slot: sf[1], take: 'W' },
+  ]);
+
+  // Teams knocked out in the same round share a place (T-3, T-5, T-9).
+  const placements = [];
+  const add = (slot, take, place, short, line) => {
+    const r = result(slot, take);
+    if (r) placements.push({ place, short, line, team: r.team });
+  };
+  add(final, 'W', 1, '1st', 'National champions');
+  add(final, 'L', 2, '2nd', 'Lost in the title game');
+  sf.forEach((s) => add(s, 'L', 3, 'T-3', 'Lost in the semifinals'));
+  qf.forEach((s) => add(s, 'L', 5, 'T-5', 'Lost in the quarterfinals'));
+  r1.forEach((s) => add(s, 'L', 9, 'T-9', 'Lost in the first round'));
+
+  const bracket = { key: 'a', name: cfg.name, venue: null, slots: { r1, qf, sf, final }, placements };
+  return summarize(cfg, games, [bracket], null, final);
+}
+
+function buildEvent(cfg, allGames) {
+  return cfg.format === 'playoff' ? buildPlayoff(cfg, allGames) : buildPlayersEra(cfg, allGames);
+}
+
+// Fields every format shares: champion, records, team list and counts.
+function summarize(cfg, games, brackets, championship, titleSlot) {
   const champion = (result(titleSlot, 'W') || {}).team || null;
   const runnerUp = (result(titleSlot, 'L') || {}).team || null;
 
@@ -264,6 +396,11 @@ function buildEvent(cfg, allGames) {
   return {
     key: cfg.key,
     name: cfg.name,
+    short: cfg.short || cfg.name,
+    sport: cfg.sport,
+    format: cfg.format,
+    location: cfg.location || null,
+    recordLabel: cfg.recordLabel || null,
     start: sorted[0] ? sorted[0].date : null,
     end: sorted.length ? sorted[sorted.length - 1].date : null,
     counts: {
@@ -280,4 +417,4 @@ function buildEvent(cfg, allGames) {
   };
 }
 
-module.exports = { buildEvent, buildBracket, splitBrackets, findPairs, result, byDate };
+module.exports = { buildEvent, buildBracket, buildPlayoff, splitBrackets, findPairs, result, byDate, bowlOf };

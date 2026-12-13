@@ -12,7 +12,7 @@ const MODE_LABEL = {
   done: 'Final',
 };
 
-// 'auto' follows the server: 15s with a game on, 30s near tip-off, 2 min
+// 'auto' follows the server: 15s with a game on, 30s near game time, 2 min
 // with games later, 10 min once everything is final.
 const RATES = [
   { value: 'auto', label: 'Auto' },
@@ -147,7 +147,7 @@ function PollStatus({ poll, mode, rate, setRate }) {
                 </button>
               ))}
             </div>
-            <p className="pollmenu__note">Auto updates every 15s during games, 30s near tip-off and 2 min otherwise.</p>
+            <p className="pollmenu__note">Auto updates every 15s during games, 30s near game time and 2 min otherwise.</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -225,10 +225,11 @@ function TeamPicker({ teams, favorite, setFavorite }) {
   );
 }
 
-export function TopBar({ teams, favorite, setFavorite, poll, mode, rate, setRate }) {
+export function TopBar({ title = 'Bracket Live', teams, favorite, setFavorite, poll, mode, rate, setRate }) {
+  const [, name, tail] = title.match(/^(.*?)\s*(Live)?$/);
   return (
     <header className="topbar">
-      <a className="brand" href="/" aria-label="Players Era Live home">
+      <a className="brand" href="/" aria-label={`${title} home`}>
         <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
           <path
             d="M12 14h12v12h10M12 50h12V38h10M34 26v12h18"
@@ -241,7 +242,7 @@ export function TopBar({ teams, favorite, setFavorite, poll, mode, rate, setRate
           <circle cx="52" cy="32" r="5" fill="var(--accent-2)" />
         </svg>
         <span className="brand__name">
-          Players Era <b>Live</b>
+          {name} {tail && <b>{tail}</b>}
         </span>
         <span className="brand__tag">Unofficial</span>
       </a>

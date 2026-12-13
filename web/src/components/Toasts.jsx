@@ -2,8 +2,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { teamVars } from '../lib/colors';
 import { TeamLogo } from './TeamLogo';
+import { startWord } from '../lib/bracket';
 
-const KICKER = { tip: 'Tip-off', final: 'Final', score: 'Score update', crown: 'Champions' };
+const KICKER = { final: 'Final', score: 'Score update', crown: 'Champions' };
 
 export function Toasts({ toasts, dismiss, onOpen }) {
   return (
@@ -24,7 +25,7 @@ export function Toasts({ toasts, dismiss, onOpen }) {
             >
               <button className="toast__body" onClick={() => t.slot && onOpen(t.slot, t.event)}>
                 <span className="toast__kicker">
-                  {KICKER[t.kind]} · {t.event.name}
+                  {t.kind === 'tip' ? startWord(t.event) : KICKER[t.kind]} · {t.event.name}
                 </span>
                 {t.slot ? (
                   <span className="toast__line">

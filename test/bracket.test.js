@@ -3,8 +3,11 @@ const assert = require('node:assert/strict');
 const config = require('../server/config');
 const { buildEvent } = require('../server/bracket');
 const { pollPlan } = require('../server/tournament');
-const { parseNote, kindFromLabel } = require('../server/normalize');
+const { matchNote, kindFromLabel } = require('../server/normalize');
+const { bowlOf } = require('../server/bracket');
 const fixture = require('./fixtures/games-2026-11-25.json');
+const cfp2025 = require('./fixtures/cfp-2025-26.json'); // 2025-26 playoff, complete
+const cfp2026 = require('./fixtures/cfp-2026-12-12.json'); // 2026-27 playoff after selection, nothing played
 
 // Snapshot from 2026-11-25: PE8 complete, PE16 after round one.
 const games = () => structuredClone(fixture);
@@ -39,8 +42,21 @@ function fill(game, list, ...teamAbbrs) {
 }
 
 test('note parsing', () => {
-  assert.deepEqual(parseNote('Players Era 16 - Bracket Final'), { event: 'Players Era 16', label: 'Bracket Final' });
-  assert.deepEqual(parseNote('Players Era 8'), { event: 'Players Era 8', label: null });
+  const names = config.events.map((e) => e.name);
+  assert.deepEqual(matchNote('Players Era 16 - Bracket Final', names), { event: 'Players Era 16', label: 'Bracket Final' });
+  assert.deepEqual(matchNote('Players Era 8', names), { event: 'Players Era 8', label: null });
+  assert.deepEqual(matchNote('College Football Playoff First Round Game', names), {
+    event: 'College Football Playoff',
+    label: 'First Round Game',
+  });
+  assert.equal(matchNote('Players Era 160 - Final', names), null);
+  assert.equal(matchNote('Rose Bowl Game', names), null);
+  assert.equal(kindFromLabel('First Round Game'), 'r1');
+  assert.equal(kindFromLabel('Quarterfinal at the Goodyear Cotton Bowl Classic'), 'qf');
+  assert.equal(kindFromLabel('Semifinal at the Chick-fil-A Peach Bowl'), 'sf');
+  assert.equal(kindFromLabel('National Championship Presented by AT&T'), 'championship');
+  assert.equal(bowlOf('Quarterfinal at the Rose Bowl Presented by Prudential'), 'Rose Bowl');
+  assert.equal(bowlOf('Semifinal at the Chick-fil-A Peach Bowl'), 'Peach Bowl');
   assert.equal(kindFromLabel('Seventh Place Game'), 'seventh');
   assert.equal(kindFromLabel('Bracket Final'), 'final');
   assert.equal(kindFromLabel('Championship'), 'championship');
@@ -132,4 +148,86 @@ test('poll plan speeds up for live and imminent games', () => {
   assert.equal(pollPlan(list, now).mode, 'live');
   for (const g of list) g.status.state = 'post';
   assert.equal(pollPlan(list, now).mode, 'done');
+});
+
+// ── College Football Playoff ──
+
+const cfp = (list) => buildEvent(cfg('cfp'), list);
+const cfpGames = (fx) => structuredClone(fx);
+
+test('CFP 2025-26: full bracket and placements from real results', () => {
+  const ev = cfp(cfpGames(cfp2025));
+  assert.equal(ev.brackets.length, 1);
+  assert.equal(ev.format, 'playoff');
+  const { r1, qf, sf, final } = ev.brackets[0].slots;
+  assert.deepEqual(r1.map(abbrs), [['OU', 'ALA'], ['ORE', 'JMU'], ['TA&M', 'MIA'], ['MISS', 'TULN']]);
+  assert.deepEqual(r1.map((s) => s.short), ['8 v 9', '5 v 12', '7 v 10', '6 v 11']);
+  // Bye team on top, first-round winner below, matching the feeder side.
+  assert.deepEqual(qf.map(abbrs), [['IU', 'ALA'], ['TTU', 'ORE'], ['OSU', 'MIA'], ['UGA', 'MISS']]);
+  assert.deepEqual(qf.map((s) => s.short), ['Rose Bowl', 'Orange Bowl', 'Cotton Bowl', 'Sugar Bowl']);
+  assert.deepEqual(qf[0].feeders, [null, { from: 'cfp-r1-1', take: 'W' }]);
+  assert.deepEqual(sf.map(abbrs), [['IU', 'ORE'], ['MIA', 'MISS']]);
+  assert.deepEqual(sf.map((s) => s.short), ['Peach Bowl', 'Fiesta Bowl']);
+  assert.equal(final.title, 'National Championship');
+  assert.equal(ev.champion.abbr, 'IU');
+  assert.equal(ev.runnerUp.abbr, 'MIA');
+  assert.deepEqual(ev.records[ev.champion.id], { w: 3, l: 0 });
+  assert.deepEqual(ev.records[ev.runnerUp.id], { w: 3, l: 1 });
+  const places = ev.brackets[0].placements;
+  assert.equal(places.length, 12);
+  assert.deepEqual(
+    places.filter((x) => x.place === 3).map((x) => x.team.abbr).sort(),
+    ['MISS', 'ORE'],
+  );
+  assert.equal(places.find((x) => x.team.abbr === 'JMU').short, 'T-9');
+});
+
+test('CFP 2026-27 after selection: seeds place every game before kickoff', () => {
+  const ev = cfp(cfpGames(cfp2026));
+  const { r1, qf, sf, final } = ev.brackets[0].slots;
+  assert.equal(ev.teams.length, 12);
+  assert.deepEqual(r1.map(abbrs), [['BYU', 'IU'], ['TEX', 'BOIS'], ['MIA', 'TTU'], ['TENN', 'IOWA']]);
+  assert.deepEqual(qf.map((s) => s.sides[0].team.abbr), ['UGA', 'WAKE', 'UTAH', 'ND']);
+  assert.deepEqual(qf.map((s) => s.sides[0].rank), [1, 4, 2, 3]);
+  assert.equal(qf[0].sides[1].team, null);
+  assert.equal(qf[0].sides[1].label, 'Winner BYU/IU');
+  assert.ok(sf.every((s) => s.game && s.sides.every((x) => !x.team)));
+  // Which bowl hosts which side is unknown yet, so the bowl name is held back.
+  assert.deepEqual(sf.map((s) => [s.short, s.bowlGuessed]), [['1/4 Semi', true], ['2/3 Semi', true]]);
+  assert.equal(final.sides[0].label, 'Winner 1/4 Semi');
+  assert.ok(final.game);
+  assert.equal(ev.champion, null);
+  assert.deepEqual(ev.brackets[0].placements, []);
+});
+
+test('CFP: a finished first round projects its winner and eliminates the loser', () => {
+  const list = cfpGames(cfp2026);
+  finish(byAbbrs(list, 'BYU', 'IU'), 'IU', 'BYU', 31, 24);
+  const ev = cfp(list);
+  const qf1 = ev.brackets[0].slots.qf[0];
+  assert.deepEqual(abbrs(qf1), ['UGA', 'IU']);
+  assert.equal(qf1.sides[1].projected, true);
+  assert.equal(qf1.sides[1].rank, 9);
+  const out = ev.brackets[0].placements.find((x) => x.team.abbr === 'BYU');
+  assert.equal(out.place, 9);
+});
+
+test('CFP: semifinal pairing follows teams once ESPN fills them in', () => {
+  const list = cfpGames(cfp2026);
+  // Put the 2 seed's quarterfinal winner into the earlier (Orange Bowl) semi.
+  const orange = list.find((g) => g.kind === 'sf' && g.label.includes('Orange'));
+  fill(orange, list, 'UTAH', 'TENN');
+  const { sf } = cfp(list).brackets[0].slots;
+  assert.equal(sf[1].short, 'Orange Bowl');
+  assert.equal(sf[0].short, 'Sugar Bowl');
+  assert.ok(sf.every((s) => !s.bowlGuessed));
+});
+
+test('CFP: config semis hint pairs bowls before teams are known', () => {
+  const list = cfpGames(cfp2026);
+  const ev = buildEvent({ ...cfg('cfp'), semis: { 'Sugar Bowl': ['Peach Bowl', 'Rose Bowl'] } }, list);
+  assert.deepEqual(
+    ev.brackets[0].slots.sf.map((s) => s.short),
+    ['Sugar Bowl', 'Orange Bowl'],
+  );
 });

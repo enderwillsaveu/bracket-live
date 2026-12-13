@@ -29,7 +29,7 @@ function Item({ entry, onOpen }) {
           {side.score != null && <b>{side.score}</b>}
         </span>
       ))}
-      <span className="tick__ev">{event.name.replace('Players Era ', 'PE')}</span>
+      <span className="tick__ev">{event.short}</span>
     </button>
   );
 }

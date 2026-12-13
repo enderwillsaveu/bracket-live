@@ -595,6 +595,9 @@ img {
   align-items: baseline;
   gap: 0 0.12em;
 }
+.hero__title--long {
+  font-size: clamp(48px, 7.5vw, 120px);
+}
 .hero__title > span:first-child {
   background: linear-gradient(180deg, #fff 30%, color-mix(in srgb, #fff 55%, var(--accent)));
   -webkit-background-clip: text;
@@ -2000,12 +2003,13 @@ button.now:hover {
 
 .leaders {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
 }
 .leaders__team {
   display: grid;
   gap: 8px;
+  min-width: 0;
 }
 .leader {
   display: flex;
@@ -2051,6 +2055,14 @@ button.now:hover {
 }
 .leader__name {
   font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.leader__detail {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

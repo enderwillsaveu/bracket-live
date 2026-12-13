@@ -28,21 +28,30 @@ function Column({ title, slots, focus, onOpen, className = '' }) {
   );
 }
 
-function Tree({ bracket, dir, finalSlot, focus, onOpen }) {
-  const { qf, sf } = bracket.slots;
+// `columns` run from the outside in: [{ title, slots, className? }].
+function Tree({ name, sub, dir, columns, focus, onOpen }) {
   return (
     <div className={`tree tree--${dir}`}>
       <div className="tree__label" style={{ textAlign: dir === 'rtl' ? 'right' : 'left' }}>
-        <span className="tree__name">{bracket.name}</span>
-        <span className="tree__venue">{bracket.venue}</span>
+        <span className="tree__name">{name}</span>
+        <span className="tree__venue">{sub}</span>
       </div>
       <div className="tree__cols">
-        <Column title="Quarterfinals" slots={qf} focus={focus} onOpen={onOpen} />
-        <Column title="Semifinals" slots={sf} focus={focus} onOpen={onOpen} />
-        <Column title={finalSlot.title} slots={[finalSlot]} focus={focus} onOpen={onOpen} className="col--final" />
+        {columns.map((c) => (
+          <Column key={c.title} title={c.title} slots={c.slots} focus={focus} onOpen={onOpen} className={c.className} />
+        ))}
       </div>
     </div>
   );
+}
+
+function peColumns(bracket) {
+  const { qf, sf, final } = bracket.slots;
+  return [
+    { title: 'Quarterfinals', slots: qf },
+    { title: 'Semifinals', slots: sf },
+    { title: final.title, slots: [final], className: 'col--final' },
+  ];
 }
 
 function ChampionPlate({ champion, title }) {
@@ -74,13 +83,12 @@ function ChampionPlate({ champion, title }) {
   );
 }
 
-function CenterColumn({ event, focus, onOpen }) {
-  const slot = event.championship;
+function CenterColumn({ event, slot, title = 'Championship', focus, onOpen }) {
   return (
     <div className="center">
       <div className="center__head">
         <Trophy size={18} />
-        <span>Championship</span>
+        <span>{title}</span>
         {slot.game && <span className="col__day">{formatDay(slot.game.date)}</span>}
       </div>
       <ChampionPlate champion={event.champion} title={event.name} />
@@ -118,7 +126,50 @@ function Placement({ bracket, focus, onOpen }) {
   );
 }
 
+// 12-team playoff, drawn from both sides toward the title game in the middle:
+// first round, quarterfinals (bye teams on top), semifinal.
+function PlayoffBracket({ event, focus, onOpen }) {
+  const ref = useRef(null);
+  const b = event.brackets[0];
+  const edges = useMemo(() => {
+    const { qf, sf, final } = b.slots;
+    return winnerEdges([...qf, ...sf, final]);
+  }, [b]);
+  const { r1, qf, sf, final } = b.slots;
+  const half = (i) => [
+    { title: 'First Round', slots: r1.slice(i * 2, i * 2 + 2) },
+    { title: 'Quarterfinals', slots: qf.slice(i * 2, i * 2 + 2) },
+    { title: 'Semifinal', slots: [sf[i]], className: 'col--final' },
+  ];
+  const label = (i) => {
+    const top = qf.slice(i * 2, i * 2 + 2).map((s) => s.sides[0].rank).filter(Boolean);
+    const name = top.length === 2 ? `No. ${top[0]} & ${top[1]} side` : `Semifinal ${i + 1}`;
+    const sub = sf[i].bowlGuessed ? 'Semifinal bowl TBD' : sf[i].game ? `Semifinal · ${sf[i].short}` : '';
+    return { name, sub };
+  };
+  return (
+    <div className="bracket">
+      <div className="bracket__scroll">
+        <div className="bracket__canvas is-two" ref={ref}>
+          <Connectors containerRef={ref} edges={edges} focus={focus} />
+          <Tree {...label(0)} dir="ltr" columns={half(0)} focus={focus} onOpen={onOpen} />
+          <CenterColumn event={event} slot={final} title="National Title" focus={focus} onOpen={onOpen} />
+          <Tree {...label(1)} dir="rtl" columns={half(1)} focus={focus} onOpen={onOpen} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function EventBracket({ event, focus, onOpen }) {
+  if (event.format === 'playoff') {
+    if (!event.brackets[0].slots.qf.some((s) => s.game)) return <p className="empty">No games found for {event.name} yet.</p>;
+    return <PlayoffBracket event={event} focus={focus} onOpen={onOpen} />;
+  }
+  return <PlayersEraBracket event={event} focus={focus} onOpen={onOpen} />;
+}
+
+function PlayersEraBracket({ event, focus, onOpen }) {
   const ref = useRef(null);
   const two = event.brackets.length > 1 && event.championship;
   const [A, B] = event.brackets;
@@ -136,11 +187,11 @@ export function EventBracket({ event, focus, onOpen }) {
       <div className="bracket__scroll">
         <div className={`bracket__canvas ${two ? 'is-two' : 'is-one'}`} ref={ref}>
           <Connectors containerRef={ref} edges={edges} focus={focus} />
-          <Tree bracket={A} dir="ltr" finalSlot={A.slots.final} focus={focus} onOpen={onOpen} />
+          <Tree name={A.name} sub={A.venue} dir="ltr" columns={peColumns(A)} focus={focus} onOpen={onOpen} />
           {two ? (
             <>
-              <CenterColumn event={event} focus={focus} onOpen={onOpen} />
-              <Tree bracket={B} dir="rtl" finalSlot={B.slots.final} focus={focus} onOpen={onOpen} />
+              <CenterColumn event={event} slot={event.championship} focus={focus} onOpen={onOpen} />
+              <Tree name={B.name} sub={B.venue} dir="rtl" columns={peColumns(B)} focus={focus} onOpen={onOpen} />
             </>
           ) : (
             <div className="center center--solo">

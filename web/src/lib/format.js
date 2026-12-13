@@ -59,4 +59,12 @@ export function statusLine(game) {
 
 export const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
 
+// "2026" or, for an event that crosses New Year, "2026–27".
+export function seasonLabel(startIso, endIso) {
+  if (!startIso) return '';
+  const a = new Date(startIso).getFullYear();
+  const b = new Date(endIso || startIso).getFullYear();
+  return a === b ? String(a) : `${a}–${String(b).slice(-2)}`;
+}
+
 export const shortVenue = (name) => (name || '').replace(/\s+Arena$/i, '');

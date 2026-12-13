@@ -1,13 +1,15 @@
 import { useMemo } from 'react';
 import { motion } from 'motion/react';
 import { Heart } from 'lucide-react';
-import { placementOf, teamPath } from '../lib/bracket';
+import { placementOf, recordLabel, teamPath } from '../lib/bracket';
 import { ordinal } from '../lib/format';
 import { teamVars } from '../lib/colors';
 import { TeamLogo } from './TeamLogo';
 
 export function Teams({ event, focus, setFavorite, onOpen }) {
   const rows = useMemo(() => {
+    // Playoff: teams still alive first. Players Era: decided placements first.
+    const pending = event.format === 'playoff' ? 0 : 99;
     return event.teams
       .map((team) => ({
         team,
@@ -17,7 +19,7 @@ export function Teams({ event, focus, setFavorite, onOpen }) {
       }))
       .sort(
         (a, b) =>
-          (a.place ? a.place.place : 99) - (b.place ? b.place.place : 99) ||
+          (a.place ? a.place.place : pending) - (b.place ? b.place.place : pending) ||
           b.rec.w - a.rec.w ||
           a.rec.l - b.rec.l ||
           a.team.short.localeCompare(b.team.short),
@@ -60,10 +62,10 @@ export function Teams({ event, focus, setFavorite, onOpen }) {
               <b>
                 {rec.w}-{rec.l}
               </b>
-              <span>In Vegas</span>
+              <span>{recordLabel(event)}</span>
             </div>
             <div>
-              <b>{place ? ordinal(place.place) : '—'}</b>
+              <b>{place ? place.short || ordinal(place.place) : '—'}</b>
               <span>{place && place.of !== 'overall' ? place.of.replace(' Bracket', '') : 'Finish'}</span>
             </div>
           </div>

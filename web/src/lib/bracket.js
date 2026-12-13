@@ -1,8 +1,9 @@
 // Helpers over the /api/tournament event shape (see server/bracket.js).
 
+// Every slot in a bracket, whatever its format (Players Era: qf/sf/csf/final/
+// third/fifth/seventh; playoff: r1/qf/sf/final).
 export function bracketSlots(b) {
-  const s = b.slots;
-  return [...s.qf, ...s.sf, ...s.csf, s.final, s.third, s.fifth, s.seventh];
+  return Object.values(b.slots).flat();
 }
 
 export function eventSlots(event) {
@@ -19,18 +20,31 @@ export const hasTeam = (slot, teamId) => Boolean(teamId) && slot.sides.some((s) 
 
 // Final placement for a team (1 = champion), or null if not decided yet.
 // In two-bracket events only the title game decides 1st/2nd; the rest of a
-// bracket's placements are within that bracket.
+// bracket's placements are within that bracket. Playoff placements also carry
+// `short` ("T-5") and `line` ("Lost in the quarterfinals") display text.
 export function placementOf(event, teamId) {
-  if (event.champion && event.champion.id === teamId) return { place: 1, of: 'overall' };
-  if (event.runnerUp && event.runnerUp.id === teamId) return { place: 2, of: 'overall' };
+  if (event.champion && event.champion.id === teamId) return { place: 1, of: 'overall', ...extra(event, teamId) };
+  if (event.runnerUp && event.runnerUp.id === teamId) return { place: 2, of: 'overall', ...extra(event, teamId) };
   for (const b of event.brackets) {
     const p = b.placements.find((x) => x.team && x.team.id === teamId);
     if (!p) continue;
     if (event.brackets.length > 1 && p.place <= 1) return null;
-    return { place: p.place, of: event.brackets.length > 1 ? b.name : 'overall' };
+    return { place: p.place, of: event.brackets.length > 1 ? b.name : 'overall', short: p.short, line: p.line };
   }
   return null;
 }
+
+function extra(event, teamId) {
+  if (event.brackets.length !== 1) return {};
+  const p = event.brackets[0].placements.find((x) => x.team && x.team.id === teamId);
+  return p ? { short: p.short, line: p.line } : {};
+}
+
+// "in Vegas" / "in the playoff", for records like "3-0 in Vegas".
+export const recordLabel = (event) => event.recordLabel || 'in event';
+
+// Sport-specific words.
+export const startWord = (event) => (event.sport === 'football' ? 'Kickoff' : 'Tip-off');
 
 export function findTeam(data, teamId) {
   if (!data || !teamId) return null;

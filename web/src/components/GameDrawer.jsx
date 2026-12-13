@@ -6,10 +6,13 @@ import { palette, teamVars } from '../lib/colors';
 import { countdown, formatLongDay, formatTime } from '../lib/format';
 import { TeamLogo } from './TeamLogo';
 import { StatusChip } from './GameCard';
+import { recordLabel, startWord } from '../lib/bracket';
 
 const intervalOf = (d) => (d.status.state === 'in' ? 15000 : d.status.state === 'pre' ? 60000 : 600000);
 
-function WinProb({ points, top, bottom, topIsHome }) {
+const ESPN_PATH = { basketball: 'mens-college-basketball', football: 'college-football' };
+
+function WinProb({ points, top, bottom, topIsHome, halfPeriod }) {
   if (!points || points.length < 2) return null;
   const W = 600;
   const H = 140;
@@ -18,7 +21,7 @@ function WinProb({ points, top, bottom, topIsHome }) {
   const y = (v) => (1 - v) * H;
   const line = ys.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const area = `${line} L${W},${H / 2} L0,${H / 2} Z`;
-  const half = points.findIndex((p) => p.period === 2);
+  const half = points.findIndex((p) => p.period >= halfPeriod);
   const pt = palette(top);
   const pb = palette(bottom);
   const last = ys[ys.length - 1];
@@ -65,22 +68,35 @@ function WinProb({ points, top, bottom, topIsHome }) {
   );
 }
 
-const STAT_ROWS = [
-  ['fgPct', 'Field goal %', 'fg', true],
-  ['threePct', '3-point %', 'three', true],
-  ['ftPct', 'Free throw %', 'ft', true],
-  ['reb', 'Rebounds'],
-  ['oreb', 'Offensive reb.'],
-  ['ast', 'Assists'],
-  ['to', 'Turnovers', null, false, true],
-  ['stl', 'Steals'],
-  ['blk', 'Blocks'],
-  ['paint', 'Points in paint'],
-  ['fastBreak', 'Fast break pts'],
-  ['largestLead', 'Largest lead'],
-];
+// [compare key, label, detail key, is percent, lower is better, display key]
+const STAT_ROWS = {
+  basketball: [
+    ['fgPct', 'Field goal %', 'fg', true],
+    ['threePct', '3-point %', 'three', true],
+    ['ftPct', 'Free throw %', 'ft', true],
+    ['reb', 'Rebounds'],
+    ['oreb', 'Offensive reb.'],
+    ['ast', 'Assists'],
+    ['to', 'Turnovers', null, false, true],
+    ['stl', 'Steals'],
+    ['blk', 'Blocks'],
+    ['paint', 'Points in paint'],
+    ['fastBreak', 'Fast break pts'],
+    ['largestLead', 'Largest lead'],
+  ],
+  football: [
+    ['totalYards', 'Total yards'],
+    ['passYds', 'Passing yards', 'compAtt'],
+    ['rushYds', 'Rushing yards', 'rushAtt'],
+    ['firstDowns', 'First downs'],
+    ['thirdDownPct', '3rd down %', 'thirdDown', true],
+    ['to', 'Turnovers', null, false, true],
+    ['penYds', 'Penalty yards', 'pen', false, true],
+    ['topSec', 'Possession', null, false, false, 'top'],
+  ],
+};
 
-function StatCompare({ a, b }) {
+function StatCompare({ a, b, sport }) {
   if (!a.stats || !b.stats) return null;
   const pa = palette(a.team);
   const pb = palette(b.team);
@@ -88,7 +104,7 @@ function StatCompare({ a, b }) {
     <section className="dsec">
       <h4>Team stats</h4>
       <div className="stats">
-        {STAT_ROWS.map(([key, label, detail, pct, lowerBetter]) => {
+        {(STAT_ROWS[sport] || STAT_ROWS.basketball).map(([key, label, detail, pct, lowerBetter, show = key]) => {
           const va = Number(a.stats[key]);
           const vb = Number(b.stats[key]);
           if (Number.isNaN(va) || Number.isNaN(vb)) return null;
@@ -98,13 +114,13 @@ function StatCompare({ a, b }) {
           return (
             <div className="stat" key={key}>
               <span className={`stat__v ${aWins ? 'is-lead' : ''}`}>
-                {a.stats[key]}
+                {a.stats[show]}
                 {pct && '%'}
                 {detail && <small>{a.stats[detail]}</small>}
               </span>
               <span className="stat__label">{label}</span>
               <span className={`stat__v stat__v--r ${bWins ? 'is-lead' : ''}`}>
-                {b.stats[key]}
+                {b.stats[show]}
                 {pct && '%'}
                 {detail && <small>{b.stats[detail]}</small>}
               </span>
@@ -146,12 +162,13 @@ function Leaders({ teams }) {
                 <div className="leader__body">
                   <span className="leader__val">
                     {l.value}
-                    <small>{l.category === 'points' ? 'PTS' : l.category === 'rebounds' ? 'REB' : 'AST'}</small>
+                    <small>{l.unit}</small>
                   </span>
                   <span className="leader__name">
                     {l.short}
                     {l.jersey && <em> #{l.jersey}</em>}
                   </span>
+                  {l.detail && <span className="leader__detail">{l.detail}</span>}
                 </div>
               </div>
             ))}
@@ -162,10 +179,15 @@ function Leaders({ teams }) {
   );
 }
 
-function LineScore({ teams }) {
+// Halves for basketball, quarters for football, then OT, OT2, ...
+function LineScore({ teams, sport }) {
   const periods = Math.max(...teams.map((t) => t.linescores.length));
   if (!periods) return null;
-  const head = Array.from({ length: periods }, (_, i) => (i < 2 ? `${i + 1}H` : `OT${i > 2 ? i - 1 : ''}`));
+  const reg = sport === 'football' ? 4 : 2;
+  const unit = sport === 'football' ? 'Q' : 'H';
+  const head = Array.from({ length: periods }, (_, i) =>
+    i < reg ? (unit === 'Q' ? `Q${i + 1}` : `${i + 1}H`) : `OT${i > reg ? i - reg + 1 : ''}`,
+  );
   return (
     <section className="dsec">
       <table className="linescore">
@@ -198,13 +220,14 @@ function LineScore({ teams }) {
   );
 }
 
-function PreGame({ slot, records, now }) {
+function PreGame({ slot, event, now }) {
+  const { records } = event;
   const g = slot.game;
   const ms = new Date(g.date).getTime() - now;
   return (
     <section className="dsec pregame">
       <div className="pregame__count">
-        <span>Tip-off in</span>
+        <span>{startWord(event)} in</span>
         <strong>{countdown(ms)}</strong>
       </div>
       <div className="pregame__rows">
@@ -214,7 +237,7 @@ function PreGame({ slot, records, now }) {
               <TeamLogo team={s.team} size={22} />
               <span>{s.team.name}</span>
               <span className="pregame__rec">
-                {records[s.team.id] ? `${records[s.team.id].w}-${records[s.team.id].l} in Vegas` : ''}
+                {records[s.team.id] ? `${records[s.team.id].w}-${records[s.team.id].l} ${recordLabel(event)}` : ''}
                 {s.record ? ` · ${s.record} overall` : ''}
               </span>
             </div>
@@ -239,7 +262,9 @@ export function GameDrawer({ slot, event, onClose }) {
   const drag = useDragControls();
   const hidden = sheet ? { y: '100%' } : { x: '100%' };
   const g = slot.game;
-  const { data, error } = usePolling(`/api/game/${g.id}`, { intervalOf, fallbackMs: 60000 });
+  const sport = event.sport || 'basketball';
+  const { data, error } = usePolling(`/api/game/${g.id}?sport=${sport}`, { intervalOf, fallbackMs: 60000 });
+  const city = (data && data.city) || (g.venue && g.venue.city);
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -334,18 +359,25 @@ export function GameDrawer({ slot, event, onClose }) {
 
           <div className="dbody">
             {error && !data && <p className="notice">Couldn’t load game details: {error}</p>}
-            {state === 'pre' && <PreGame slot={slot} records={event.records} now={now} />}
-            {teams && state !== 'pre' && <LineScore teams={teams} />}
+            {state === 'pre' && <PreGame slot={slot} event={event} now={now} />}
+            {teams && state !== 'pre' && <LineScore teams={teams} sport={sport} />}
             {data && a.team && b.team && (
-              <WinProb points={data.winProb} top={a.team} bottom={b.team} topIsHome={a.homeAway === 'home'} />
+              <WinProb
+                points={data.winProb}
+                top={a.team}
+                bottom={b.team}
+                topIsHome={a.homeAway === 'home'}
+                halfPeriod={sport === 'football' ? 3 : 2}
+              />
             )}
-            {teams && state !== 'pre' && <StatCompare a={teams[0]} b={teams[1]} />}
+            {teams && state !== 'pre' && <StatCompare a={teams[0]} b={teams[1]} sport={sport} />}
             {teams && <Leaders teams={teams} />}
 
             <section className="dsec info">
               <div>
                 <MapPin size={15} />
-                {(data && data.venue) || (g.venue && g.venue.name)} · Las Vegas
+                {(data && data.venue) || (g.venue && g.venue.name)}
+                {city ? ` · ${city}` : ''}
               </div>
               <div>
                 <Tv size={15} />
@@ -365,7 +397,7 @@ export function GameDrawer({ slot, event, onClose }) {
               )}
               <a
                 className="info__link"
-                href={`https://www.espn.com/mens-college-basketball/game/_/gameId/${g.id}`}
+                href={`https://www.espn.com/${ESPN_PATH[sport] || ESPN_PATH.basketball}/game/_/gameId/${g.id}`}
                 target="_blank"
                 rel="noreferrer"
               >

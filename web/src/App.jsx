@@ -209,6 +209,7 @@ export default function App() {
       </div>
 
       <TopBar
+        title={data ? data.title : undefined}
         teams={allTeams}
         favorite={favorite}
         setFavorite={setFavorite}
@@ -286,7 +287,7 @@ export default function App() {
 
       <footer className="foot">
         Unofficial fan site. Scores, logos and colors from ESPN’s public scoreboard API — not affiliated with Players
-        Era, ESPN, MGM Resorts or any school. Times shown in your time zone.
+        Era, the College Football Playoff, ESPN, MGM Resorts or any school. Times shown in your time zone.
         <span className="foot__credit">
           Built with{' '}
           <a href="https://claude.com/claude-code" target="_blank" rel="noreferrer">

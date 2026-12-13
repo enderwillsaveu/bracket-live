@@ -2,6 +2,8 @@ const http = require('node:http');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { getTournament, getGame } = require('./tournament');
+const { SPORTS } = require('./espn');
+const config = require('./config');
 
 const DIST = path.join(__dirname, '..', 'dist');
 const MIME = {
@@ -20,7 +22,7 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-async function handleApi(req, res, pathname) {
+async function handleApi(req, res, pathname, query) {
   try {
     if (pathname === '/api/tournament') {
       const { value, stale, error } = await getTournament();
@@ -29,7 +31,9 @@ async function handleApi(req, res, pathname) {
     }
     const m = pathname.match(/^\/api\/game\/(\d+)$/);
     if (m) {
-      const { value, stale } = await getGame(m[1]);
+      const sport = query.get('sport') || 'basketball';
+      if (!Object.hasOwn(SPORTS, sport)) return sendJson(res, 400, { error: 'Unknown sport' });
+      const { value, stale } = await getGame(m[1], sport);
       return sendJson(res, 200, { ...value, stale });
     }
     return sendJson(res, 404, { error: 'Not found' });
@@ -67,20 +71,23 @@ async function serveStatic(res, pathname) {
 function createServer() {
   return http.createServer((req, res) => {
     let pathname;
+    let query;
     try {
-      pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+      const url = new URL(req.url, 'http://localhost');
+      pathname = decodeURIComponent(url.pathname);
+      query = url.searchParams;
     } catch {
       return sendJson(res, 400, { error: 'Bad request' });
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { error: 'Method not allowed' });
-    if (pathname.startsWith('/api/')) return handleApi(req, res, pathname);
+    if (pathname.startsWith('/api/')) return handleApi(req, res, pathname, query);
     return serveStatic(res, pathname);
   });
 }
 
 function start(port = Number(process.env.PORT) || 3000) {
   const server = createServer();
-  server.listen(port, () => console.log(`Players Era bracket → http://localhost:${port}`));
+  server.listen(port, () => console.log(`${config.title} → http://localhost:${port}`));
   return server;
 }
 

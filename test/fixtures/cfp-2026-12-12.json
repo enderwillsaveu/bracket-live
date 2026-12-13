@@ -1,0 +1,619 @@
+[
+ {
+  "id": "401874295",
+  "date": "2026-12-19T01:00Z",
+  "event": "College Football Playoff",
+  "label": "First Round Game",
+  "kind": "r1",
+  "venue": {
+   "id": "3801",
+   "name": "LaVell Edwards Stadium",
+   "city": "Provo, UT"
+  },
+  "status": {
+   "state": "pre",
+   "name": "STATUS_SCHEDULED",
+   "completed": false,
+   "detail": "Fri, December 18th at 8:00 PM EST",
+   "shortDetail": "12/18 - 8:00 PM EST",
+   "clock": "0:00",
+   "period": 0
+  },
+  "broadcast": "ESPN",
+  "odds": {
+   "details": "BYU -1.5",
+   "overUnder": 43.5
+  },
+  "competitors": [
+   {
+    "team": {
+     "id": "252",
+     "abbr": "BYU",
+     "name": "BYU Cougars",
+     "short": "BYU",
+     "location": "BYU",
+     "mascot": "Cougars",
+     "color": "#0047ba",
+     "alt": "#002e5d",
+     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/252.png",
+     "logoDark": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/252.png"
+    },
+    "homeAway": "home",
+    "score": null,
+    "winner": false,
+    "rank": 8,
+    "record": "10-2",
+    "linescores": []
+   },
+   {
+    "team": {
+     "id": "84",
+     "abbr": "IU",
+     "name": "Indiana Hoosiers",
+     "short": "Indiana",
+     "location": "Indiana",
+     "mascot": "Hoosiers",
+     "color": "#970310",
+     "alt": "#ffffff",
+     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/84.png",
+     "logoDark": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/84.png"
+    },
+    "homeAway": "away",
+    "score": null,
+    "winner": false,
+    "rank": 9,
+    "record": "11-2",
+    "linescores": []
+   }
+  ]
+ },
+ {
+  "id": "401874296",
+  "date": "2026-12-19T17:00Z",
+  "event": "College Football Playoff",
+  "label": "First Round Game",
+  "kind": "r1",
+  "venue": {
+   "id": "3853",
+   "name": "Neyland Stadium",
+   "city": "Knoxville, TN"
+  },
+  "status": {
+   "state": "pre",
+   "name": "STATUS_SCHEDULED",
+   "completed": false,
+   "detail": "Sat, December 19th at 12:00 PM EST",
+   "shortDetail": "12/19 - 12:00 PM EST",
+   "clock": "0:00",
+   "period": 0
+  },
+  "broadcast": "ABC · ESPN",
+  "odds": {
+   "details": "TENN -4",
+   "overUnder": 36.5
+  },
+  "competitors": [
+   {
+    "team": {
+     "id": "2633",
+     "abbr": "TENN",
+     "name": "Tennessee Volunteers",
+     "short": "Tennessee",
+     "location": "Tennessee",
+     "mascot": "Volunteers",
+     "color": "#ff8200",
+     "alt": "#ffffff",
+     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/2633.png",
+     "logoDark": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/2633.png"
+    },
+    "homeAway": "home",
+    "score": null,
+    "winner": false,
+    "rank": 6,
+    "record": "10-2",
+    "linescores": []
+   },
+   {
+    "team": {
+     "id": "2294",
+     "abbr": "IOWA",
+     "name": "Iowa Hawkeyes",
+     "short": "Iowa",
+     "location": "Iowa",
+     "mascot": "Hawkeyes",
+     "color": "#231f20",
+     "alt": "#fcd116",
+     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/2294.png",
+     "logoDark": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/2294.png"
+    },
+    "homeAway": "away",
+    "score": null,
+    "winner": false,
+    "rank": 11,
+    "record": "10-2",
+    "linescores": []
+   }
+  ]
+ },
+ {
+  "id": "401874297",
+  "date": "2026-12-19T20:30Z",
+  "event": "College Football Playoff",
+  "label": "First Round Game",
+  "kind": "r1",
+  "venue": {
+   "id": "3910",
+   "name": "DKR-Texas Memorial Stadium",
+   "city": "Austin, TX"
+  },
+  "status": {
+   "state": "pre",
+   "name": "STATUS_SCHEDULED",
+   "completed": false,
+   "detail": "Sat, December 19th at 3:30 PM EST",
+   "shortDetail": "12/19 - 3:30 PM EST",
+   "clock": "0:00",
+   "period": 0
+  },
+  "broadcast": "TNT",
+  "odds": {
+   "details": "TEX -20.5",
+   "overUnder": 51.5
+  },
+  "competitors": [
+   {
+    "team": {
+     "id": "251",
+     "abbr": "TEX",
+     "name": "Texas Longhorns",
+     "short": "Texas",
+     "location": "Texas",
+     "mascot": "Longhorns",
+     "color": "#af5c37",
+     "alt": "#ffffff",
+     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/251.png",
+     "logoDark": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/251.png"
+    },
+    "homeAway": "home",
+    "score": null,
+    "winner": false,
+    "rank": 5,
+    "record": "10-3",
+    "linescores": []
+   },
+   {
+    "team": {
+     "id": "68",
+     "abbr": "BOIS",
+     "name": "Boise State Broncos",
+     "short": "Boise St",
+     "location": "Boise State",
+     "mascot": "Broncos",
+     "color": "#0033a0",
+     "alt": "#d64309",
+     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/68.png",
+     "logoDark": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/68.png"
+    },
+    "homeAway": "away",
+    "score": null,
+    "winner": false,
+    "rank": 12,
+    "record": "11-2",
+    "linescores": []
+   }
+  ]
+ },
+ {
+  "id": "401874298",
+  "date": "2026-12-20T00:30Z",
+  "event": "College Football Playoff",
+  "label": "First Round Game",
+  "kind": "r1",
+  "venue": {
+   "id": "3948",
+   "name": "Hard Rock Stadium",
+   "city": "Miami Gardens, FL"
+  },
+  "status": {
+   "state": "pre",
+   "name": "STATUS_SCHEDULED",
+   "completed": false,
+   "detail": "Sat, December 19th at 7:30 PM EST",
+   "shortDetail": "12/19 - 7:30 PM EST",
+   "clock": "0:00",
+   "period": 0
+  },
+  "broadcast": "TNT",
+  "odds": {
+   "details": "MIA -7",
+   "overUnder": 64.5
+  },
+  "competitors": [
+   {
+    "team": {
+     "id": "2390",
+     "abbr": "MIA",
+     "name": "Miami Hurricanes",
+     "short": "Miami",
+     "location": "Miami",
+     "mascot": "Hurricanes",
+     "color": "#f47423",
+     "alt": "#035131",
+     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/2390.png",
+     "logoDark": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/2390.png"
+    },
+    "homeAway": "home",
+    "score": null,
+    "winner": false,
+    "rank": 7,
+    "record": "11-2",
+    "linescores": []
+   },
+   {
+    "team": {
+     "id": "2641",
+     "abbr": "TTU",
+     "name": "Texas Tech Red Raiders",
+     "short": "Texas Tech",
+     "location": "Texas Tech",
+     "mascot": "Red Raiders",
+     "color": "#da291c",
+     "alt": "#000000",
+     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/2641.png",
+     "logoDark": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/2641.png"
+    },
+    "homeAway": "away",
+    "score": null,
+    "winner": false,
+    "rank": 10,
+    "record": "11-2",
+    "linescores": []
+   }
+  ]
+ },
+ {
+  "id": "401874299",
+  "date": "2026-12-31T00:30Z",
+  "event": "College Football Playoff",
+  "label": "Quarterfinal at the Vrbo Fiesta Bowl",
+  "kind": "qf",
+  "venue": {
+   "id": "3970",
+   "name": "State Farm Stadium",
+   "city": "Glendale, AZ"
+  },
+  "status": {
+   "state": "pre",
+   "name": "STATUS_SCHEDULED",
+   "completed": false,
+   "detail": "Wed, December 30th at 7:30 PM EST",
+   "shortDetail": "12/30 - 7:30 PM EST",
+   "clock": "0:00",
+   "period": 0
+  },
+  "broadcast": "TNT",
+  "odds": null,
+  "competitors": [
+   {
+    "team": {
+     "id": "254",
+     "abbr": "UTAH",
+     "name": "Utah Utes",
+     "short": "Utah",
+     "location": "Utah",
+     "mascot": "Utes",
+     "color": "#be0000",
+     "alt": "#ffffff",
+     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/254.png",
+     "logoDark": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/254.png"
+    },
+    "homeAway": "home",
+    "score": null,
+    "winner": false,
+    "rank": 2,
+    "record": "13-0",
+    "linescores": []
+   },
+   {
+    "team": null,
+    "homeAway": "away",
+    "score": null,
+    "winner": false,
+    "rank": null,
+    "record": null,
+    "linescores": []
+   }
+  ]
+ },
+ {
+  "id": "401874320",
+  "date": "2027-01-01T17:00Z",
+  "event": "College Football Playoff",
+  "label": "Quarterfinal at the Goodyear Cotton Bowl Classic",
+  "kind": "qf",
+  "venue": {
+   "id": "3687",
+   "name": "AT&T Stadium",
+   "city": "Arlington, TX"
+  },
+  "status": {
+   "state": "pre",
+   "name": "STATUS_SCHEDULED",
+   "completed": false,
+   "detail": "Fri, January 1st at 12:00 PM EST",
+   "shortDetail": "1/1 - 12:00 PM EST",
+   "clock": "0:00",
+   "period": 0
+  },
+  "broadcast": "TNT",
+  "odds": null,
+  "competitors": [
+   {
+    "team": {
+     "id": "87",
+     "abbr": "ND",
+     "name": "Notre Dame Fighting Irish",
+     "short": "Notre Dame",
+     "location": "Notre Dame",
+     "mascot": "Fighting Irish",
+     "color": "#062340",
+     "alt": "#c99700",
+     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/87.png",
+     "logoDark": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/87.png"
+    },
+    "homeAway": "home",
+    "score": null,
+    "winner": false,
+    "rank": 3,
+    "record": "11-1",
+    "linescores": []
+   },
+   {
+    "team": null,
+    "homeAway": "away",
+    "score": null,
+    "winner": false,
+    "rank": null,
+    "record": null,
+    "linescores": []
+   }
+  ]
+ },
+ {
+  "id": "401874342",
+  "date": "2027-01-01T21:00Z",
+  "event": "College Football Playoff",
+  "label": "Quarterfinal at the Chick-fil-A Peach Bowl",
+  "kind": "qf",
+  "venue": {
+   "id": "5348",
+   "name": "Mercedes-Benz Stadium",
+   "city": "Atlanta, GA"
+  },
+  "status": {
+   "state": "pre",
+   "name": "STATUS_SCHEDULED",
+   "completed": false,
+   "detail": "Fri, January 1st at 4:00 PM EST",
+   "shortDetail": "1/1 - 4:00 PM EST",
+   "clock": "0:00",
+   "period": 0
+  },
+  "broadcast": "ABC · ESPN",
+  "odds": null,
+  "competitors": [
+   {
+    "team": {
+     "id": "61",
+     "abbr": "UGA",
+     "name": "Georgia Bulldogs",
+     "short": "Georgia",
+     "location": "Georgia",
+     "mascot": "Bulldogs",
+     "color": "#ba0c2f",
+     "alt": "#2c2a29",
+     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png",
+     "logoDark": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/61.png"
+    },
+    "homeAway": "home",
+    "score": null,
+    "winner": false,
+    "rank": 1,
+    "record": "12-1",
+    "linescores": []
+   },
+   {
+    "team": null,
+    "homeAway": "away",
+    "score": null,
+    "winner": false,
+    "rank": null,
+    "record": null,
+    "linescores": []
+   }
+  ]
+ },
+ {
+  "id": "401874321",
+  "date": "2027-01-02T01:00Z",
+  "event": "College Football Playoff",
+  "label": "Quarterfinal at the Rose Bowl Presented by Prudential",
+  "kind": "qf",
+  "venue": {
+   "id": "1056",
+   "name": "Rose Bowl",
+   "city": "Pasadena, CA"
+  },
+  "status": {
+   "state": "pre",
+   "name": "STATUS_SCHEDULED",
+   "completed": false,
+   "detail": "Fri, January 1st at 8:00 PM EST",
+   "shortDetail": "1/1 - 8:00 PM EST",
+   "clock": "0:00",
+   "period": 0
+  },
+  "broadcast": "ESPN",
+  "odds": null,
+  "competitors": [
+   {
+    "team": {
+     "id": "154",
+     "abbr": "WAKE",
+     "name": "Wake Forest Demon Deacons",
+     "short": "Wake Forest",
+     "location": "Wake Forest",
+     "mascot": "Demon Deacons",
+     "color": "#2c2a29",
+     "alt": "#2c2a29",
+     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/154.png",
+     "logoDark": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/154.png"
+    },
+    "homeAway": "home",
+    "score": null,
+    "winner": false,
+    "rank": 4,
+    "record": "12-1",
+    "linescores": []
+   },
+   {
+    "team": null,
+    "homeAway": "away",
+    "score": null,
+    "winner": false,
+    "rank": null,
+    "record": null,
+    "linescores": []
+   }
+  ]
+ },
+ {
+  "id": "401874300",
+  "date": "2027-01-15T00:30Z",
+  "event": "College Football Playoff",
+  "label": "Semifinal at the Capital One Orange Bowl",
+  "kind": "sf",
+  "venue": {
+   "id": "3948",
+   "name": "Hard Rock Stadium",
+   "city": "Miami Gardens, FL"
+  },
+  "status": {
+   "state": "pre",
+   "name": "STATUS_SCHEDULED",
+   "completed": false,
+   "detail": "Thu, January 14th at 7:30 PM EST",
+   "shortDetail": "1/14 - 7:30 PM EST",
+   "clock": "0:00",
+   "period": 0
+  },
+  "broadcast": "TNT",
+  "odds": null,
+  "competitors": [
+   {
+    "team": null,
+    "homeAway": "home",
+    "score": null,
+    "winner": false,
+    "rank": null,
+    "record": null,
+    "linescores": []
+   },
+   {
+    "team": null,
+    "homeAway": "away",
+    "score": null,
+    "winner": false,
+    "rank": null,
+    "record": null,
+    "linescores": []
+   }
+  ]
+ },
+ {
+  "id": "401874301",
+  "date": "2027-01-16T00:30Z",
+  "event": "College Football Playoff",
+  "label": "Semifinal at the Allstate Sugar Bowl",
+  "kind": "sf",
+  "venue": {
+   "id": "3493",
+   "name": "Caesars Superdome",
+   "city": "New Orleans, LA"
+  },
+  "status": {
+   "state": "pre",
+   "name": "STATUS_SCHEDULED",
+   "completed": false,
+   "detail": "Fri, January 15th at 7:30 PM EST",
+   "shortDetail": "1/15 - 7:30 PM EST",
+   "clock": "0:00",
+   "period": 0
+  },
+  "broadcast": "ABC · ESPN",
+  "odds": null,
+  "competitors": [
+   {
+    "team": null,
+    "homeAway": "home",
+    "score": null,
+    "winner": false,
+    "rank": null,
+    "record": null,
+    "linescores": []
+   },
+   {
+    "team": null,
+    "homeAway": "away",
+    "score": null,
+    "winner": false,
+    "rank": null,
+    "record": null,
+    "linescores": []
+   }
+  ]
+ },
+ {
+  "id": "401874322",
+  "date": "2027-01-26T00:30Z",
+  "event": "College Football Playoff",
+  "label": "National Championship Presented by AT&T",
+  "kind": "championship",
+  "venue": {
+   "id": "6501",
+   "name": "Allegiant Stadium",
+   "city": "Las Vegas, NV"
+  },
+  "status": {
+   "state": "pre",
+   "name": "STATUS_SCHEDULED",
+   "completed": false,
+   "detail": "Mon, January 25th at 7:30 PM EST",
+   "shortDetail": "1/25 - 7:30 PM EST",
+   "clock": "0:00",
+   "period": 0
+  },
+  "broadcast": "ABC · ESPN",
+  "odds": null,
+  "competitors": [
+   {
+    "team": null,
+    "homeAway": "home",
+    "score": null,
+    "winner": false,
+    "rank": null,
+    "record": null,
+    "linescores": []
+   },
+   {
+    "team": null,
+    "homeAway": "away",
+    "score": null,
+    "winner": false,
+    "rank": null,
+    "record": null,
+    "linescores": []
+   }
+  ]
+ }
+]

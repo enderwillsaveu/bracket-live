@@ -7,7 +7,7 @@ export function winnerEdges(slots) {
   const edges = [];
   for (const slot of slots) {
     slot.feeders.forEach((f, side) => {
-      if (f.take !== 'W') return;
+      if (!f || f.take !== 'W') return;
       const adv = slot.sides[side];
       edges.push({ id: `${f.from}>${slot.id}:${side}`, from: f.from, to: slot.id, side, team: adv && adv.team });
     });

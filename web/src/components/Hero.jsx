@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { MapPin, Radio, Sparkles, Trophy } from 'lucide-react';
-import { gameSlots, byTip, placementOf, teamPath } from '../lib/bracket';
-import { countdown, formatDay, formatTime, ordinal, shortVenue, vegasRange } from '../lib/format';
+import { gameSlots, byTip, placementOf, recordLabel, startWord, teamPath } from '../lib/bracket';
+import { countdown, formatDay, formatTime, ordinal, seasonLabel, shortVenue, vegasRange } from '../lib/format';
 import { teamVars } from '../lib/colors';
 import { TeamLogo } from './TeamLogo';
 import { useNow } from '../lib/usePolling';
@@ -47,7 +47,7 @@ function NowPanel({ event, onOpen }) {
   if (next) {
     return (
       <button className="now" onClick={() => onOpen(next)}>
-        <div className="now__head">Next tip-off</div>
+        <div className="now__head">Next {startWord(event).toLowerCase()}</div>
         <div className="now__count">{countdown(new Date(next.game.date).getTime() - now)}</div>
         <Matchup slot={next} />
         <div className="now__meta">
@@ -70,7 +70,7 @@ function YourTeam({ event, team, onOpen }) {
         <div>
           <span className="yours__kicker">Your team</span>
           <strong>{team.short}</strong>
-          <span className="yours__line">Not in the {event.name} field — check the other event.</span>
+          <span className="yours__line">Not in the {event.name} field — try another event.</span>
         </div>
       </div>
     );
@@ -84,12 +84,12 @@ function YourTeam({ event, team, onOpen }) {
       <TeamLogo team={team} size={44} />
       <div className="yours__body">
         <span className="yours__kicker">
-          Your team · {rec.w}-{rec.l} in Vegas
+          Your team · {rec.w}-{rec.l} {recordLabel(event)}
         </span>
         <strong>{team.short}</strong>
         <span className="yours__line">
           {place
-            ? `Finished ${ordinal(place.place)}${place.of !== 'overall' ? ` in ${place.of}` : ''}`
+            ? place.line || `Finished ${ordinal(place.place)}${place.of !== 'overall' ? ` in ${place.of}` : ''}`
             : upcoming
               ? `${upcoming.game.status.state === 'in' ? 'Playing now' : 'Next'}: ${upcoming.title} vs ${
                   opp && opp.team ? opp.team.short : opp ? opp.label : 'TBD'
@@ -121,7 +121,11 @@ function YourTeam({ event, team, onOpen }) {
 }
 
 export function Hero({ data, event, favoriteTeam, onOpen, onCelebrate }) {
-  const [main, num] = event.name.match(/^(.*?)\s*(\d+)?$/).slice(1);
+  // "Players Era 16" -> "Players Era" + accent "16"; a name with no number
+  // accents its last word instead ("College Football" + "Playoff").
+  const [main, num] = /\d$/.test(event.name)
+    ? event.name.match(/^(.*?)\s*(\d+)$/).slice(1)
+    : event.name.match(/^(.*?)\s*(\S+)$/).slice(1);
   const two = event.brackets.length > 1;
   return (
     <section className="hero">
@@ -132,11 +136,11 @@ export function Hero({ data, event, favoriteTeam, onOpen, onCelebrate }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
         >
-          <MapPin size={13} /> {data.location} · {vegasRange(event.start, event.end)},{' '}
-          {new Date(event.start).getFullYear()}
+          <MapPin size={13} /> {event.location} · {vegasRange(event.start, event.end)},{' '}
+          {seasonLabel(event.start, event.end)}
         </motion.div>
         <motion.h1
-          className="hero__title"
+          className={`hero__title ${event.name.length > 16 ? 'hero__title--long' : ''}`}
           key={event.key}
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
@@ -169,11 +173,11 @@ export function Hero({ data, event, favoriteTeam, onOpen, onCelebrate }) {
             <TeamLogo team={event.champion} size={52} />
             <span className="crown__text">
               <span className="crown__kicker">
-                <Trophy size={13} /> {new Date(event.start).getFullYear()} {event.name} champions
+                <Trophy size={13} /> {seasonLabel(event.start, event.end)} {event.name} champions
               </span>
               <strong>{event.champion.name}</strong>
               <span className="crown__sub">
-                {(event.records[event.champion.id] || {}).w}-{(event.records[event.champion.id] || {}).l} in Vegas
+                {(event.records[event.champion.id] || {}).w}-{(event.records[event.champion.id] || {}).l} {recordLabel(event)}
                 {event.runnerUp ? ` · beat ${event.runnerUp.short} in the final` : ''}
               </span>
             </span>
