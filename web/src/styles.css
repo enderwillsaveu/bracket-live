@@ -39,6 +39,9 @@ body {
   font-family: var(--body);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  /* clip, not hidden, where supported: hidden makes body a scroll container
+     that never scrolls, which silently breaks position: sticky below it */
+  overflow-x: clip;
 }
 button {
   font: inherit;
@@ -1411,6 +1414,60 @@ button.now:hover {
   font-size: 22px;
   text-transform: uppercase;
   color: var(--text);
+}
+
+/* Phones: one round per column, swiped left to right (RoundsBracket) */
+.rounds__nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  margin: 0 calc(var(--gutter) * -1) 12px;
+  padding: 8px var(--gutter);
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.rounds__tab {
+  flex: 1;
+  padding: 7px 6px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    border-color 0.2s;
+}
+.rounds__tab.is-on {
+  color: #0a0a0f;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.bracket__scroll.rounds__scroll {
+  scroll-snap-type: x mandatory;
+}
+.bracket__canvas.is-rounds {
+  justify-content: flex-start;
+  --gap: 26px;
+  /* Leaves a sliver of the next round showing, so it reads as swipeable */
+  --card-w: min(calc(100vw - 2 * var(--gutter) - 42px), 340px);
+}
+.col--title {
+  width: var(--card-w);
+}
+.col--title .col__body {
+  justify-content: center;
+  gap: 14px;
+}
+.col--title .card {
+  width: 100%;
 }
 
 /* Placement games */
